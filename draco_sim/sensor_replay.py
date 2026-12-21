@@ -1,6 +1,6 @@
 import csv
 from rclpy.node import Node
-from std_msgs.msg import Float64
+from std_msgs.msg import Float64, String
 import rclpy
 
 # Dictionary for sensors
@@ -26,11 +26,13 @@ class SensorReplay(Node):
         self.declare_parameter("csv_path","/home/arctu/ros2_ws/src/draco_sim/data/Draco_20261016_115012_op80.csv")
         self.declare_parameter("start_time_s", 147.84)
         self.declare_parameter("end_time_s", 175.0)
+        self.declare_parameter('rate',1.0)
 
         # Get Parameters
         csv_path = self.get_parameter("csv_path").value
         start_time = self.get_parameter('start_time_s').value
         end_time = self.get_parameter('end_time_s').value
+        self.rate = self.get_parameter('rate').value
 
         # Read CSV
         with open(csv_path) as csv_file:
@@ -52,9 +54,27 @@ class SensorReplay(Node):
         # self.index = 0 and the 50 Hz timer
         self.index = 0
         self.timer = self.create_timer(0.02, self.publish_current)
+        # Playback state: not playing until we hear FIRING
+        self.playing = False
+        self.play_start = None
+
+        # Listen to the sequencer's state
+        self.state_sub = self.create_subscription(String, "/sequencer/state", self.on_state, 10)
+
+
+    def on_state(self, msg):
+        if msg.data == "FIRING" and not self.playing:
+            self.playing = True
+            self.play_start = self.get_clock().now()
+            self.get_logger().info("FIRING received, starting playback")
 
 
     def publish_current(self):
+        if self.playing:
+            elapsed = (self.get_clock().now() - self.play_start).nanoseconds / 1e9
+            target_t = self.rows[0]["t"] + elapsed * self.rate
+            while self.index < len(self.rows) - 1 and self.rows[self.index + 1]["t"] <= target_t:
+                self.index += 1
         # get the current row, publish each channel
         row = self.rows[self.index]
         for column, pub in self.sensor_pubs.items():

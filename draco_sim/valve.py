@@ -19,6 +19,8 @@ class Valve(Node):
 
         # A valve starts in its normal (unpowered) position
         self.is_open = self.normally_open
+        self.target = self.is_open
+        self.move_timer = None
 
         self.state_pub = self.create_publisher(Bool,f"/valves/{self.tag}/state", 10)
         self.timer = self.create_timer(0.1,self.publish_state)
@@ -37,17 +39,28 @@ class Valve(Node):
     def handle_set(self, request, response):
         word = "OPEN" if request.data else "CLOSED"
 
-        if request.data == self.is_open:
+        if request.data == self.target:
             response.success = True
             response.message = f"{self.tag} already {word}"
             return response
 
-        self.is_open = request.data
-        self.get_logger().info(f"{self.tag} commanded {word}")
+        self.target = request.data
+        if self.move_timer is not None:
+            self.move_timer.cancel()
+        self.move_timer = self.create_timer(self.delay, self.finish_move)
+        self.get_logger().info(f"{self.tag} commanded {word}, moving ({self.delay} s)")
 
         response.success = True
-        response.message = f"{self.tag} {word}"
+        response.message = f"{self.tag} moving to {word}"
         return response
+
+    def finish_move(self):
+        self.move_timer.cancel()
+        self.destroy_timer(self.move_timer)
+        self.move_timer = None
+        self.is_open = self.target
+        word = "OPEN" if self.is_open else "CLOSED"
+        self.get_logger().info(f"{self.tag} now {word}")
 
 def main(args=None):
     rclpy.init(args=args)

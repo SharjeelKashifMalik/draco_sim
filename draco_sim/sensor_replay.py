@@ -83,7 +83,7 @@ class SensorReplay(Node):
             pub.publish(msg)
 
 
-# main() (copy from pressure_publisher and change the class name)
+# main()
 def main(args=None):
     rclpy.init(args=args)
     node = SensorReplay()

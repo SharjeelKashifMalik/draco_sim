@@ -4,7 +4,24 @@ from std_msgs.msg import String
 from std_srvs.srv import Trigger, SetBool
 
 
-VALVES = ["S5"]
+VALVES = ["S1", "S2", "S4", "S5", "PB1", "PB2", "PB3", "PB4"]
+
+TIMELINE = [
+    (0.00, "S5", True),      # fuel purge on
+    (0.10, "PB2", True),
+    (0.40, "PB4", True),
+    (1.00, "S5", False),
+    (7.80, "S5", True),
+    (7.80, "S4", True),
+    (7.90, "PB2", False),
+    (7.90, "S1", False),
+    (7.90, "S2", False),
+    (8.20, "PB4", False),
+    (11.40, "S5", False),
+    (11.40, "S4", False),
+    (12.00, "PB1", True),    # vent LOX tank
+    (12.00, "PB3", True),    # vent fuel tank
+]
 
 class Sequencer(Node):
     def __init__(self):
@@ -16,13 +33,16 @@ class Sequencer(Node):
         self.state_pub = self.create_publisher(String, "/sequencer/state",10)
         # YOU 2: self.timer, calls self.publish_state every 0.1 s
         self.timer = self.create_timer(0.1, self.publish_state)
+        self.step = 0
+        self.fire_start = None
+        self.seq_timer = self.create_timer(0.01, self.run_timeline)
         self.valve_clients = {}
         for tag in VALVES:
             self.valve_clients[tag] = self.create_client(SetBool, f"/valves/{tag}/set")
         self.start_srv = self.create_service(Trigger, "/sequencer/start", self.handle_start)   # [2]
         self.get_logger().info("Sequencer ready, state is IDLE")
 
-    # publish_state(self): make a String, set .data to self.state, publish it
+    
     def publish_state(self):
         msg = String()
         msg.data = self.state
@@ -32,6 +52,7 @@ class Sequencer(Node):
     def set_state(self, new_state):                            # [3]
         self.get_logger().info(f"State: {self.state} to {new_state}")
         self.state = new_state
+
 
     def command_valve(self, tag, open_it):
         client = self.valve_clients[tag]
@@ -43,9 +64,11 @@ class Sequencer(Node):
         future = client.call_async(request)
         future.add_done_callback(self.on_valve_reply)
 
+
     def on_valve_reply(self,future):
             response = future.result()
             self.get_logger().info(response.message)
+
 
     def handle_start(self, request, response):
         if self.state != "IDLE":                               # [4]
@@ -54,10 +77,25 @@ class Sequencer(Node):
             return response
 
         self.set_state("ARMED")                                # [5]
-        self.command_valve("S5", True)
+        self.fire_start = self.get_clock().now()
+        self.step = 0
+        self.set_state("FIRING")
         response.success = True
         response.message = "Sequence armed"
         return response
+
+
+    def run_timeline(self):
+        if self.state != "FIRING":
+            return
+        t = (self.get_clock().now() - self.fire_start).nanoseconds/1e9
+        while self.step < len(TIMELINE) and t >= TIMELINE[self.step][0]:
+            step_time, tag, open_it = TIMELINE[self.step]
+            self.get_logger().info(f"T+{step_time:.2f} {tag} open={open_it}")
+            self.command_valve(tag, open_it)
+            self.step += 1
+        if self.step == len(TIMELINE):
+            self.set_state("SAFE")
 
 
 def main(args=None):

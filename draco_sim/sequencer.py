@@ -2,11 +2,17 @@ import rclpy
 from rclpy.node import Node
 from std_msgs.msg import String
 from std_srvs.srv import Trigger, SetBool
+from rclpy.duration import Duration
 
+CUTOFF_TIME = 7.90
 
 VALVES = ["S1", "S2", "S4", "S5", "PB1", "PB2", "PB3", "PB4"]
 
 TIMELINE = [
+    (-3.00,"PB1",False),
+    (-3.00,"PB3",False),
+    (-3.00, "S1", True),
+    (-3.00, "S2", True),
     (0.00, "S5", True),      # fuel purge on
     (0.10, "PB2", True),
     (0.40, "PB4", True),
@@ -52,6 +58,7 @@ class Sequencer(Node):
     def set_state(self, new_state):                            # [3]
         self.get_logger().info(f"State: {self.state} to {new_state}")
         self.state = new_state
+        self.publish_state()
 
 
     def command_valve(self, tag, open_it):
@@ -77,21 +84,24 @@ class Sequencer(Node):
             return response
 
         self.set_state("ARMED")                                # [5]
-        self.fire_start = self.get_clock().now()
+        self.fire_start = self.get_clock().now() + Duration(seconds=3.0)
         self.step = 0
-        self.set_state("FIRING")
         response.success = True
         response.message = "Sequence armed"
         return response
 
 
     def run_timeline(self):
-        if self.state != "FIRING":
+        if self.state not in ("ARMED", "FIRING", "SAFING"):
             return
         t = (self.get_clock().now() - self.fire_start).nanoseconds/1e9
+        if self.state == "ARMED" and t >= 0.0:
+            self.set_state("FIRING")
+        if self.state == "FIRING" and t >= CUTOFF_TIME:
+            self.set_state("SAFING")
         while self.step < len(TIMELINE) and t >= TIMELINE[self.step][0]:
             step_time, tag, open_it = TIMELINE[self.step]
-            self.get_logger().info(f"T+{step_time:.2f} {tag} open={open_it}")
+            self.get_logger().info(f"T{step_time:+.2f} {tag} open={open_it}")
             self.command_valve(tag, open_it)
             self.step += 1
         if self.step == len(TIMELINE):

@@ -26,6 +26,7 @@ setup(
         'console_scripts': [
             'sensor_replay = draco_sim.sensor_replay:main',
             'valve = draco_sim.valve:main',
+            'sequencer = draco_sim.sequencer:main',
         ],
     },
 )

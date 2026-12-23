@@ -47,6 +47,7 @@ class Valve(Node):
         self.target = request.data
         if self.move_timer is not None:
             self.move_timer.cancel()
+            self.destroy_timer(self.move_timer)
         self.move_timer = self.create_timer(self.delay, self.finish_move)
         self.get_logger().info(f"{self.tag} commanded {word}, moving ({self.delay} s)")
 

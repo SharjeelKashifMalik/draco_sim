@@ -94,6 +94,16 @@ class Sequencer(Node):
             response.message = f"Refused, state is {self.state}"
             return response
 
+        not_ready = []
+        for tag, client in self.valve_clients.items():
+            if not client.service_is_ready():
+                not_ready.append(tag)
+
+        if not_ready:
+            response.success = False
+            response.message = f"Refused, valves not answering: {','.join(not_ready)}"
+            return response
+
         self.set_state("ARMED")                                # [5]
         self.fire_start = self.get_clock().now() + Duration(seconds=3.0)
         self.step = 0

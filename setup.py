@@ -27,6 +27,7 @@ setup(
             'sensor_replay = draco_sim.sensor_replay:main',
             'valve = draco_sim.valve:main',
             'sequencer = draco_sim.sequencer:main',
+            'redline_monitor = draco_sim.redline_monitor:main',
         ],
     },
 )

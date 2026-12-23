@@ -29,6 +29,17 @@ TIMELINE = [
     (12.00, "PB3", True),    # vent fuel tank
 ]
 
+ABORT_STEPS = [
+    ("PB2", False),
+    ("PB4", False),
+    ("S1", False),
+    ("S2", False),
+    ("S4", True),
+    ("S5", True),
+    ("PB1", True),
+    ("PB3", True),
+
+]
 class Sequencer(Node):
     def __init__(self):
         super().__init__("sequencer")
@@ -37,7 +48,6 @@ class Sequencer(Node):
 
         # self.state_pub, a String publisher on "/sequencer/state"
         self.state_pub = self.create_publisher(String, "/sequencer/state",10)
-        # YOU 2: self.timer, calls self.publish_state every 0.1 s
         self.timer = self.create_timer(0.1, self.publish_state)
         self.step = 0
         self.fire_start = None
@@ -46,6 +56,7 @@ class Sequencer(Node):
         for tag in VALVES:
             self.valve_clients[tag] = self.create_client(SetBool, f"/valves/{tag}/set")
         self.start_srv = self.create_service(Trigger, "/sequencer/start", self.handle_start)   # [2]
+        self.abort_srv = self.create_service(Trigger, "/sequencer/abort", self.handle_abort)
         self.get_logger().info("Sequencer ready, state is IDLE")
 
     
@@ -88,6 +99,20 @@ class Sequencer(Node):
         self.step = 0
         response.success = True
         response.message = "Sequence armed"
+        return response
+
+    def handle_abort(self, request, response):
+        if self.state not in ("ARMED", "FIRING"):
+            response.success = False
+            response.message = f"Refused, state is {self.state}"
+            return response
+
+        self.set_state("ABORT")
+        for tag, open_it in ABORT_STEPS:
+            self.get_logger().warn(f"ABORT {tag} open={open_it}")
+            self.command_valve(tag, open_it)
+        response.success = True
+        response.message = "Abort sequence sent"
         return response
 
 

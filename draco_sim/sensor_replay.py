@@ -24,8 +24,8 @@ class SensorReplay(Node):
 
         # Declare Parameters
         self.declare_parameter("csv_path","")
-        self.declare_parameter("start_time_s", 147.84)
-        self.declare_parameter("end_time_s", 175.0)
+        self.declare_parameter("start_time_s", 0)
+        self.declare_parameter("end_time_s", 30.0)
         self.declare_parameter('rate',1.0)
 
         # Get Parameters

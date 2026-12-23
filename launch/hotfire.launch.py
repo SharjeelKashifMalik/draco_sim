@@ -4,8 +4,9 @@ from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 from pathlib import Path
+from ament_index_python.packages import get_package_share_directory
 
-DEFAULT_CSV = Path.home() / "ros2_ws/src/draco_sim/data/hotfire.csv"
+DEFAULT_CSV = get_package_share_directory("draco_sim") + "/sample_data/sample_hotfire.csv"
 
 VALVES = [
     ("S1", False, 0.05),

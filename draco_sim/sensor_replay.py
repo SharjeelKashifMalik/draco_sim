@@ -1,16 +1,16 @@
 import csv
+
+import rclpy
 from rclpy.node import Node
 from std_msgs.msg import Float64, String
-import rclpy
-
 
 CHANNELS = {
-    "PT0 Chamber (psi)": "/sensors/pt0_chamber",
-    "PT2 LOX Upstream (psi)": "/sensors/pt2_lox_upstream",
-    "PT12 Fuel Upstream (psi)": "/sensors/pt12_fuel_upstream",
-    "PT31 Muscle Bus (psi)": "/sensors/pt31_muscle",
-    "TC4 Venturi (degF)": "/sensors/tc4_venturi",
-    "Thrust Combined (lbf)": "/sensors/thrust"
+    'PT0 Chamber (psi)': '/sensors/pt0_chamber',
+    'PT2 LOX Upstream (psi)': '/sensors/pt2_lox_upstream',
+    'PT12 Fuel Upstream (psi)': '/sensors/pt12_fuel_upstream',
+    'PT31 Muscle Bus (psi)': '/sensors/pt31_muscle',
+    'TC4 Venturi (degF)': '/sensors/tc4_venturi',
+    'Thrust Combined (lbf)': '/sensors/thrust'
 }
 
 
@@ -22,12 +22,12 @@ class SensorReplay(Node):
 
         self.rows = []
 
-        self.declare_parameter("csv_path", "")
-        self.declare_parameter("start_time_s", 0)
-        self.declare_parameter("end_time_s", 30.0)
+        self.declare_parameter('csv_path', '')
+        self.declare_parameter('start_time_s', 0.0)
+        self.declare_parameter('end_time_s', 30.0)
         self.declare_parameter('rate', 1.0)
 
-        csv_path = self.get_parameter("csv_path").value
+        csv_path = self.get_parameter('csv_path').value
         start_time = self.get_parameter('start_time_s').value
         end_time = self.get_parameter('end_time_s').value
         self.rate = self.get_parameter('rate').value
@@ -38,14 +38,14 @@ class SensorReplay(Node):
                 time = float(row['elapsed_s'])
                 if start_time <= time <= end_time:
                     values = {}
-                    values["t"] = time
+                    values['t'] = time
                     for column in CHANNELS:
                         values[column] = float(row[column])
                     self.rows.append(values)
             if not self.rows:
-                raise ValueError(f"No rows from {start_time} to {end_time} s in {csv_path}")
+                raise ValueError(f'No rows from {start_time} to {end_time} s in {csv_path}')
 
-        self.get_logger().info(f"Loaded {len(self.rows)} rows from {csv_path}")
+        self.get_logger().info(f'Loaded {len(self.rows)} rows from {csv_path}')
 
         self.sensor_pubs = {}
         for column, topic in CHANNELS.items():
@@ -57,19 +57,19 @@ class SensorReplay(Node):
         self.playing = False
         self.play_start = None
 
-        self.state_sub = self.create_subscription(String, "/sequencer/state", self.on_state, 10)
+        self.state_sub = self.create_subscription(String, '/sequencer/state', self.on_state, 10)
 
     def on_state(self, msg):
-        if msg.data == "FIRING" and not self.playing:
+        if msg.data == 'FIRING' and not self.playing:
             self.playing = True
             self.play_start = self.get_clock().now()
-            self.get_logger().info("FIRING received, starting playback")
+            self.get_logger().info('FIRING received, starting playback')
 
     def publish_current(self):
         if self.playing:
             elapsed = (self.get_clock().now() - self.play_start).nanoseconds / 1e9
-            target_t = self.rows[0]["t"] + elapsed * self.rate
-            while self.index < len(self.rows) - 1 and self.rows[self.index + 1]["t"] <= target_t:
+            target_t = self.rows[0]['t'] + elapsed * self.rate
+            while self.index < len(self.rows) - 1 and self.rows[self.index + 1]['t'] <= target_t:
                 self.index += 1
 
         row = self.rows[self.index]

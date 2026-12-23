@@ -3,6 +3,9 @@ from launch.actions import DeclareLaunchArgument
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
+from pathlib import Path
+
+DEFAULT_CSV = Path.home() / "ros2_ws/src/draco_sim/data/hotfire.csv"
 
 VALVES = [
     ("S1", False, 0.05),
@@ -27,6 +30,12 @@ def generate_launch_description():
         description="Abort if chamber pressure goes above this",
     ))
 
+    nodes.append(DeclareLaunchArgument(
+        "csv_path",
+        default_value=str(DEFAULT_CSV),
+        description="Hot fire CSV file to replay",
+    ))
+
     for tag, normally_open, delay in VALVES:
         nodes.append(Node(
             package="draco_sim",
@@ -41,6 +50,7 @@ def generate_launch_description():
         executable="sensor_replay",
         name="sensor_replay",
         output="screen",
+        parameters=[{"csv_path": LaunchConfiguration("csv_path")}],
     ))
 
     nodes.append(Node(

@@ -23,7 +23,7 @@ class SensorReplay(Node):
         self.rows = []
 
         # Declare Parameters
-        self.declare_parameter("csv_path","/home/arctu/ros2_ws/src/draco_sim/data/Draco_20261016_115012_op80.csv")
+        self.declare_parameter("csv_path","")
         self.declare_parameter("start_time_s", 147.84)
         self.declare_parameter("end_time_s", 175.0)
         self.declare_parameter('rate',1.0)
@@ -45,6 +45,8 @@ class SensorReplay(Node):
                     for column in CHANNELS:
                         values[column] = float(row[column])
                     self.rows.append(values)
+            if not self.rows:
+                raise ValueError(f"No rows from {start_time} to {end_time} s in {csv_path}")
         # log how many rows were loaded
         self.get_logger().info(f"Loaded {len(self.rows)} rows from {csv_path}")
         # self.sensor_pubs dict: one publisher per channel

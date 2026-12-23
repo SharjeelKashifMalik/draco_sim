@@ -8,9 +8,10 @@ CUTOFF_TIME = 7.90
 
 VALVES = ["S1", "S2", "S4", "S5", "PB1", "PB2", "PB3", "PB4"]
 
+# (seconds from sequence start, valve, open?)
 TIMELINE = [
-    (-3.00,"PB1",False),
-    (-3.00,"PB3",False),
+    (-3.00, "PB1", False),
+    (-3.00, "PB3", False),
     (-3.00, "S1", True),
     (-3.00, "S2", True),
     (0.00, "S5", True),      # fuel purge on
@@ -40,14 +41,17 @@ ABORT_STEPS = [
     ("PB3", True),
 
 ]
+
+
 class Sequencer(Node):
+    """Runs the hot-fire countdown and commands the valves, or aborts to a safe state."""
+
     def __init__(self):
         super().__init__("sequencer")
 
-        self.state = "IDLE"                                    # [1]
+        self.state = "IDLE"
 
-        # self.state_pub, a String publisher on "/sequencer/state"
-        self.state_pub = self.create_publisher(String, "/sequencer/state",10)
+        self.state_pub = self.create_publisher(String, "/sequencer/state", 10)
         self.timer = self.create_timer(0.1, self.publish_state)
         self.step = 0
         self.fire_start = None
@@ -55,22 +59,19 @@ class Sequencer(Node):
         self.valve_clients = {}
         for tag in VALVES:
             self.valve_clients[tag] = self.create_client(SetBool, f"/valves/{tag}/set")
-        self.start_srv = self.create_service(Trigger, "/sequencer/start", self.handle_start)   # [2]
+        self.start_srv = self.create_service(Trigger, "/sequencer/start", self.handle_start)
         self.abort_srv = self.create_service(Trigger, "/sequencer/abort", self.handle_abort)
         self.get_logger().info("Sequencer ready, state is IDLE")
 
-    
     def publish_state(self):
         msg = String()
         msg.data = self.state
         self.state_pub.publish(msg)
 
-
-    def set_state(self, new_state):                            # [3]
+    def set_state(self, new_state):
         self.get_logger().info(f"State: {self.state} to {new_state}")
         self.state = new_state
         self.publish_state()
-
 
     def command_valve(self, tag, open_it):
         client = self.valve_clients[tag]
@@ -82,14 +83,12 @@ class Sequencer(Node):
         future = client.call_async(request)
         future.add_done_callback(self.on_valve_reply)
 
-
-    def on_valve_reply(self,future):
-            response = future.result()
-            self.get_logger().info(response.message)
-
+    def on_valve_reply(self, future):
+        response = future.result()
+        self.get_logger().info(response.message)
 
     def handle_start(self, request, response):
-        if self.state != "IDLE":                               # [4]
+        if self.state != "IDLE":
             response.success = False
             response.message = f"Refused, state is {self.state}"
             return response
@@ -104,7 +103,7 @@ class Sequencer(Node):
             response.message = f"Refused, valves not answering: {','.join(not_ready)}"
             return response
 
-        self.set_state("ARMED")                                # [5]
+        self.set_state("ARMED")
         self.fire_start = self.get_clock().now() + Duration(seconds=3.0)
         self.step = 0
         response.success = True
@@ -125,11 +124,10 @@ class Sequencer(Node):
         response.message = "Abort sequence sent"
         return response
 
-
     def run_timeline(self):
         if self.state not in ("ARMED", "FIRING", "SAFING"):
             return
-        t = (self.get_clock().now() - self.fire_start).nanoseconds/1e9
+        t = (self.get_clock().now() - self.fire_start).nanoseconds / 1e9
         if self.state == "ARMED" and t >= 0.0:
             self.set_state("FIRING")
         if self.state == "FIRING" and t >= CUTOFF_TIME:

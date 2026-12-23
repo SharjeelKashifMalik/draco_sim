@@ -5,6 +5,8 @@ from std_srvs.srv import Trigger
 
 
 class RedlineMonitor(Node):
+    """Watches sensor readings and requests an abort if one crosses its limit."""
+
     def __init__(self):
         super().__init__("redline_monitor")
 
@@ -21,10 +23,10 @@ class RedlineMonitor(Node):
         self.tripped = False
 
         self.create_subscription(String, "/sequencer/state", self.on_state, 10)
-        self.create_subscription(Float64, "/sensors/pt0_chamber",self.on_chamber,10)
-        self.create_subscription(Float64, "/sensors/pt2_lox_upstream",self.on_lox,10)
-        self.create_subscription(Float64, "/sensors/pt12_fuel_upstream",self.on_fuel,10)
-        self.create_subscription(Float64, "/sensors/pt31_muscle",self.on_muscle,10)
+        self.create_subscription(Float64, "/sensors/pt0_chamber", self.on_chamber, 10)
+        self.create_subscription(Float64, "/sensors/pt2_lox_upstream", self.on_lox, 10)
+        self.create_subscription(Float64, "/sensors/pt12_fuel_upstream", self.on_fuel, 10)
+        self.create_subscription(Float64, "/sensors/pt31_muscle", self.on_muscle, 10)
 
         self.abort_client = self.create_client(Trigger, "/sequencer/abort")
         self.get_logger().info("Redline monitor ready")
@@ -73,4 +75,3 @@ def main(args=None):
         pass
     node.destroy_node()
     rclpy.try_shutdown()
-        

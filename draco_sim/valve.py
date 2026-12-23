@@ -5,6 +5,8 @@ from std_srvs.srv import SetBool
 
 
 class Valve(Node):
+    """Simulates one valve that opens or closes on command after a short delay."""
+
     def __init__(self):
         super().__init__("valve")
 
@@ -22,8 +24,8 @@ class Valve(Node):
         self.target = self.is_open
         self.move_timer = None
 
-        self.state_pub = self.create_publisher(Bool,f"/valves/{self.tag}/state", 10)
-        self.timer = self.create_timer(0.1,self.publish_state)
+        self.state_pub = self.create_publisher(Bool, f"/valves/{self.tag}/state", 10)
+        self.timer = self.create_timer(0.1, self.publish_state)
 
         self.set_srv = self.create_service(SetBool, f"/valves/{self.tag}/set", self.handle_set)
 
@@ -34,7 +36,6 @@ class Valve(Node):
         msg = Bool()
         msg.data = self.is_open
         self.state_pub.publish(msg)
-
 
     def handle_set(self, request, response):
         word = "OPEN" if request.data else "CLOSED"
@@ -63,6 +64,7 @@ class Valve(Node):
         word = "OPEN" if self.is_open else "CLOSED"
         self.get_logger().info(f"{self.tag} now {word}")
 
+
 def main(args=None):
     rclpy.init(args=args)
     node = Valve()
@@ -72,6 +74,3 @@ def main(args=None):
         pass
     node.destroy_node()
     rclpy.try_shutdown()
-
-
-    

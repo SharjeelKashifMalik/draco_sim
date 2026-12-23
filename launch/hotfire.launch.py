@@ -1,0 +1,63 @@
+from launch import LaunchDescription
+from launch.actions import DeclareLaunchArgument
+from launch.substitutions import LaunchConfiguration
+from launch_ros.actions import Node
+from launch_ros.parameter_descriptions import ParameterValue
+
+VALVES = [
+    ("S1", False, 0.05),
+    ("S2", False, 0.05),
+    ("S3", False, 0.05),
+    ("S4", False, 0.05),
+    ("S5", False, 0.05),
+    ("PB1", True, 0.3),
+    ("PB2", False, 0.3),
+    ("PB3", True, 0.3),
+    ("PB4", False, 0.3),
+    ("PB5", False, 0.3),
+    ("PB6", False, 0.3),
+]
+
+def generate_launch_description():
+    nodes = []
+
+    nodes.append(DeclareLaunchArgument(
+        "chamber_max_psi",
+        default_value="600.0",
+        description="Abort if chamber pressure goes above this",
+    ))
+
+    for tag, normally_open, delay in VALVES:
+        nodes.append(Node(
+            package="draco_sim",
+            executable="valve",
+            name=f"valve_{tag}",
+            output="screen",
+            parameters=[{"tag": tag, "normally_open": normally_open, "actuation_delay_s": delay}]
+        ))
+
+    nodes.append(Node(
+        package="draco_sim",
+        executable="sensor_replay",
+        name="sensor_replay",
+        output="screen",
+    ))
+
+    nodes.append(Node(
+        package="draco_sim",
+        executable="sequencer",
+        name="sequencer",
+        output="screen",
+    ))
+
+    chamber_max = ParameterValue(
+        LaunchConfiguration("chamber_max_psi"), value_type=float)
+
+    nodes.append(Node(
+        package="draco_sim",
+        executable="redline_monitor",
+        name="redline_monitor",
+        output="screen",
+        parameters=[{"chamber_max_psi": chamber_max}]
+    ))
+    return LaunchDescription(nodes)

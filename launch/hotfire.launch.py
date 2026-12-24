@@ -5,7 +5,7 @@ from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 
-DEFAULT_CSV = get_package_share_directory('draco_sim') + '/sample_data/sample_hotfire.csv'
+DEFAULT_CSV = get_package_share_directory('draco_sim') + '/sample_data/hotfire.csv'
 
 # (tag, normally open, actuation delay in seconds)
 VALVES = [

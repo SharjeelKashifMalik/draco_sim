@@ -1,8 +1,12 @@
 # Draco Test Stand Simulation
 
-A ROS 2 simulation of a liquid rocket engine test stand. It replays sensor data, simulates 11 valves, runs an automated hot-fire sequence, and aborts if a pressure crosses its limit.
+A ROS 2 simulation of a liquid rocket engine test stand. It replays real sensor data, simulates 11 valves, runs an automated hot-fire sequence, and aborts if a pressure crosses its limit.
 
-I built it to learn ROS 2, using the Draco test stand at my university rocket lab as the model.
+[Watch the demo (1:34)](https://youtu.be/vDAY3tdf5Z8)
+
+Rocket engine tests are high risk and leave little room for error. This project simulates a full test in software, so the valve sequence, pressure limits and abort can be tried out with no propellant and no hardware.
+
+I built it to learn ROS 2. It is modeled on the Draco test stand at Embry-Riddle's Experimental Rocket Propulsion Lab (ERPL). The lab does not run on this code.
 
 ## How it works
 
@@ -12,7 +16,7 @@ The launch file starts 14 nodes:
 |---|---|---|
 | `valve` | 11 | Opens or closes on command after a short delay, and publishes its position |
 | `sequencer` | 1 | Runs the countdown, burn and shutdown, and commands the valves |
-| `sensor_replay` | 1 | Publishes pressures, temperature and thrust from a CSV file |
+| `sensor_replay` | 1 | Plays back pressures, temperature and thrust from a CSV file, and stops at an abort |
 | `redline_monitor` | 1 | Checks four pressures against limits and calls for an abort |
 
 ```mermaid
@@ -63,14 +67,14 @@ ros2 run rqt_plot rqt_plot /sensors/pt0_chamber/data
 To see an automatic abort, launch with a lower chamber pressure limit:
 
 ```bash
-ros2 launch draco_sim hotfire.launch.py chamber_max_psi:=400
+ros2 launch draco_sim hotfire.launch.py chamber_max_psi:=490
 ```
 
 To run it again, stop the launch with Ctrl+C and start it over.
 
 ## Data
 
-`sample_data/sample_hotfire.csv` is synthetic. I tested the simulation with data from a real hot fire, but that data belongs to the lab and is not included. To use your own file with the same columns:
+`sample_data/hotfire.csv` is a 27 second slice of a real hot fire from October 16, 2026, with six channels, shared with ERPL's permission. The main valve timing in the sequencer comes from the same test. To use your own file with the same columns:
 
 ```bash
 ros2 launch draco_sim hotfire.launch.py csv_path:=/path/to/file.csv
@@ -78,7 +82,8 @@ ros2 launch draco_sim hotfire.launch.py csv_path:=/path/to/file.csv
 
 ## Limitations
 
-- The sensors are a recording, so they do not react to the valves. After an abort, the replay still shows the full burn.
+- The sensors are a recording, so they do not react to the valves. After an abort, the replay stops instead of showing the pressure drop.
+- One reading over the limit triggers an abort. Real systems often need several in a row, or compare sensors, so one bad sensor cannot end a test.
 - There is no physics model of the tanks, lines or engine.
 - The redline limits and the abort order are my own demo choices, not lab procedure.
 - The sequence commands 8 of the 11 valves. The other three (S3, PB5, PB6) are simulated and can be commanded by hand.

@@ -1,10 +1,12 @@
-# Draco Test Stand Simulation
+# Draco Valve Sequence Simulation
 
-A ROS 2 simulation of a liquid rocket engine test stand. It replays real sensor data, simulates 11 valves, runs an automated hot-fire sequence, and aborts if a pressure crosses its limit.
+A ROS 2 simulation of how the valves on a rocket engine test stand actuate during a hot-fire sequence. It runs the sequence automatically, plays back recorded sensor data, and aborts if a pressure crosses its limit.
 
-[Watch the demo (1:34)](https://youtu.be/vDAY3tdf5Z8)
+[Watch the demo (1:38)](https://youtu.be/CDxIS0bGzDs)
 
-Rocket engine tests are high risk and leave little room for error. This project simulates a full test in software, so the valve sequence, pressure limits and abort can be tried out with no propellant and no hardware.
+It does not simulate the hot fire itself. The pressures and thrust are a recording of a real test, so they do not react to the valves.
+
+The sequence, the abort logic and the limits can all be changed and run again without any hardware. A past test can also be replayed against a different abort limit, to see whether it would have tripped.
 
 I built it to learn ROS 2. It is modeled on the Draco test stand at Embry-Riddle's Experimental Rocket Propulsion Lab (ERPL). The lab does not run on this code.
 
@@ -50,7 +52,7 @@ source install/setup.bash
 ros2 launch draco_sim hotfire.launch.py
 ```
 
-In a second terminal, start the hot fire:
+In a second terminal, start the sequence:
 
 ```bash
 source /opt/ros/jazzy/setup.bash

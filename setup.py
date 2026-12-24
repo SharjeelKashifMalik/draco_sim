@@ -19,7 +19,7 @@ setup(
     zip_safe=True,
     maintainer='Sharjeel Malik',
     maintainer_email='skmsafdar@gmail.com',
-    description='ROS 2 simulation of a liquid rocket engine test stand',
+    description='ROS 2 simulation of a rocket engine valve sequence',
     license='Apache-2.0',
     extras_require={
         'test': [

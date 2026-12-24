@@ -3,7 +3,7 @@
 <package format="3">
   <name>draco_sim</name>
   <version>0.1.0</version>
-  <description>ROS 2 simulation of a liquid rocket engine test stand</description>
+  <description>ROS 2 simulation of a rocket engine valve sequence</description>
   <maintainer email="skmsafdar@gmail.com">Sharjeel Malik</maintainer>
   <license>Apache-2.0</license>
 

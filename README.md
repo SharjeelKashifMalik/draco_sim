@@ -2,7 +2,7 @@
 
 A ROS 2 simulation of valve actuation on a rocket engine test stand during a hot-fire sequence. It runs 11 simulated valves, plays back recorded data from a real hot fire, and aborts automatically if a pressure crosses its limit.
 
-[Watch the demo](https://youtu.be/CDxIS0bGzDs)
+[Watch the demo](https://youtu.be/KTi3Cj4elGc)
 
 I built it to learn ROS 2, using the Draco test stand at Embry-Riddle's Experimental Rocket Propulsion Lab (ERPL) as the model.
 
@@ -32,6 +32,22 @@ Sensor readings and states are topics, because they stream all the time. Valve c
 A normal run goes `IDLE`, `ARMED`, `FIRING`, `SAFING`, `SAFE`. If a pressure crosses its limit during `ARMED` or `FIRING`, or someone calls `/sequencer/abort`, the sequencer switches to `ABORT`. It shuts off the propellants and tank pressurization, then purges the engine and vents the tanks.
 
 The sequencer refuses to start if any valve it commands is not answering.
+
+## What the valves do
+
+To Fire:
+
+- S1, S2: Open to pressurize the liquid oxygen (LOX) and fuel tanks
+- PB2, PB4: Open to feed LOX and fuel to the engine, close to end the burn
+
+To Make It Safe:
+
+- S4, S5: Open to purge the LOX and fuel lines with nitrogen
+- PB1, PB3: Open to vent the LOX and fuel tanks
+
+In an abort, the "To Fire" valves close and the "To Make It Safe" valves open right away.
+
+S = solenoid valve, PB = pneumatic ball valve.
 
 ## Run it
 

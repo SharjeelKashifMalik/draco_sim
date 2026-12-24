@@ -1,14 +1,10 @@
 # Draco Valve Sequence Simulation
 
-A ROS 2 simulation of how the valves on a rocket engine test stand actuate during a hot-fire sequence. It runs the sequence automatically, plays back recorded sensor data, and aborts if a pressure crosses its limit.
+A ROS 2 simulation of valve actuation on a rocket engine test stand during a hot-fire sequence. It runs 11 simulated valves, plays back recorded data from a real hot fire, and aborts automatically if a pressure crosses its limit.
 
-[Watch the demo (1:38)](https://youtu.be/CDxIS0bGzDs)
+[Watch the demo](https://youtu.be/CDxIS0bGzDs)
 
-It does not simulate the hot fire itself. The pressures and thrust are a recording of a real test, so they do not react to the valves.
-
-The sequence, the abort logic and the limits can all be changed and run again without any hardware. A past test can also be replayed against a different abort limit, to see whether it would have tripped.
-
-I built it to learn ROS 2. It is modeled on the Draco test stand at Embry-Riddle's Experimental Rocket Propulsion Lab (ERPL). The lab does not run on this code.
+I built it to learn ROS 2, using the Draco test stand at Embry-Riddle's Experimental Rocket Propulsion Lab (ERPL) as the model.
 
 ## How it works
 
@@ -82,14 +78,11 @@ To run it again, stop the launch with Ctrl+C and start it over.
 ros2 launch draco_sim hotfire.launch.py csv_path:=/path/to/file.csv
 ```
 
-## Limitations
+## Notes
 
-- The sensors are a recording, so they do not react to the valves. After an abort, the replay stops instead of showing the pressure drop.
-- One reading over the limit triggers an abort. Real systems often need several in a row, or compare sensors, so one bad sensor cannot end a test.
-- There is no physics model of the tanks, lines or engine.
-- The redline limits and the abort order are my own demo choices, not lab procedure.
-- The sequence commands 8 of the 11 valves. The other three (S3, PB5, PB6) are simulated and can be commanded by hand.
-- Valves are only checked before the start. If one stops responding mid-burn, the sequencer logs an error and continues.
+- Pressures and thrust are recorded, so they do not react to the valves. The replay stops at an abort.
+- The abort limits and abort order are my own choices, not lab procedure.
+- The sequence commands 8 of the 11 valves. The other three (S3, PB5, PB6) can be commanded by hand.
 
 ## License
 

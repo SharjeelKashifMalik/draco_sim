@@ -64,6 +64,9 @@ class SensorReplay(Node):
             self.playing = True
             self.play_start = self.get_clock().now()
             self.get_logger().info('FIRING received, starting playback')
+        elif msg.data == 'ABORT' and not self.timer.is_canceled():
+            self.timer.cancel()
+            self.get_logger().info('ABORT received, stopping playback')
 
     def publish_current(self):
         if self.playing:

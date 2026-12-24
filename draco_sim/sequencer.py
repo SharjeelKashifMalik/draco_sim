@@ -8,6 +8,17 @@ CUTOFF_TIME = 7.90
 
 VALVES = ['S1', 'S2', 'S4', 'S5', 'PB1', 'PB2', 'PB3', 'PB4']
 
+VALVE_NAMES = {
+    'S1': 'LOX press',
+    'S2': 'fuel press',
+    'S4': 'LOX purge',
+    'S5': 'fuel purge',
+    'PB1': 'LOX vent',
+    'PB2': 'LOX main',
+    'PB3': 'fuel vent',
+    'PB4': 'fuel main',
+}
+
 # (seconds from sequence start, valve, open?)
 TIMELINE = [
     (-3.00, 'PB1', False),   # close LOX tank vent
@@ -118,7 +129,8 @@ class Sequencer(Node):
 
         self.set_state('ABORT')
         for tag, open_it in ABORT_STEPS:
-            self.get_logger().warn(f'ABORT {tag} open={open_it}')
+            word = 'Open' if open_it else 'Close'
+            self.get_logger().warn(f'ABORT {word} {tag} ({VALVE_NAMES[tag]})')
             self.command_valve(tag, open_it)
         response.success = True
         response.message = 'Abort sequence sent'
@@ -134,7 +146,8 @@ class Sequencer(Node):
             self.set_state('SAFING')
         while self.step < len(TIMELINE) and t >= TIMELINE[self.step][0]:
             step_time, tag, open_it = TIMELINE[self.step]
-            self.get_logger().info(f'T{step_time:+.2f} {tag} open={open_it}')
+            word = 'Open' if open_it else 'Close'
+            self.get_logger().info(f'T{step_time:+.2f} {word} {tag} ({VALVE_NAMES[tag]})')
             self.command_valve(tag, open_it)
             self.step += 1
         if self.step == len(TIMELINE):
